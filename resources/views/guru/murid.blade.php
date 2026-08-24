@@ -21,7 +21,7 @@
                         <tr>
                             <th>Nama Murid</th>
                             <th>Orang Tua</th>
-                            <th>No HP</th>
+                            {{-- <th>No HP</th> --}}
                             <th>Alamat</th>
                             <th>Mata Pelajaran</th>
                         </tr>
@@ -40,10 +40,10 @@
                                     {{ $murid->nama_orangtua }}
                                 </td>
 
-                                <td>
+                                {{-- <td>
                                     <i class="fas fa-phone text-info"></i>
                                     {{ $murid->no_hp }}
-                                </td>
+                                </td> --}}
 
                                 <td>
                                     <span class="badge badge-info px-3 py-2">

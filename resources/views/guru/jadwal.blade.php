@@ -20,7 +20,7 @@
                     <thead class="bg-primary text-white">
                         <tr>
                             <th>Hari</th>
-                            <th>Jam</th>
+                            <th>Jam Mengajar</th>
                             <th>Murid</th>
                             <th>Mata Pelajaran</th>
                             <th>Alamat</th>
@@ -39,7 +39,7 @@
 
                                 <td>
                                     <i class="fas fa-clock text-warning"></i>
-                                    {{ \Carbon\Carbon::parse($jadwal->jam)->format('H:i') }}
+                                    Jam Mulai {{ \Carbon\Carbon::parse($jadwal->jam)->format('H:i') }} Sampai --
                                 </td>
 
                                 <td>
