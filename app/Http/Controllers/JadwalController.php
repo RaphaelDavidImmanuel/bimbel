@@ -6,6 +6,8 @@ use App\Models\Guru;
 use App\Models\Jadwal;
 use App\Models\Murid;
 use App\Models\MataPelajaran;
+use Carbon\Carbon;
+
 use Illuminate\Http\Request;
 
 class JadwalController extends Controller
@@ -28,48 +30,76 @@ class JadwalController extends Controller
     }
 
     public function store(Request $request)
-    {
-        $request->validate([
-            'guru_id' => 'required',
-            'murid_id' => 'required',
-            'mata_pelajaran' => 'required',
-            'hari' => 'required',
-            'jam' => 'required',
-            'alamat' => 'required'
+{
+    $request->validate([
+        'guru_id' => 'required',
+        'murid_id' => 'required',
+        'mata_pelajaran' => 'required',
+        'hari' => 'required',
+        'jam' => 'required',
+        'alamat' => 'required'
+    ], [
+        'guru_id.required' => 'Guru wajib dipilih',
+        'murid_id.required' => 'Murid wajib dipilih',
+        'mata_pelajaran.required' => 'Mata pelajaran wajib dipilih',
+        'hari.required' => 'Hari wajib dipilih',
+        'jam.required' => 'Jam wajib diisi',
+        'alamat.required' => 'Alamat wajib diisi'
+    ]);
 
-        ], [
+    //==================================================
+    // CEK JADWAL BENTROK
+    // 1 JAM MENGAJAR + 1 JAM PERJALANAN
+    // JADI JARAK MINIMAL ANTAR JADWAL = 2 JAM
+    //==================================================
 
-            'guru_id.required' => 'Guru wajib dipilih',
-            'murid_id.required' => 'Murid wajib dipilih',
-            'mata_pelajaran.required' => 'Mata pelajaran wajib dipilih',
-            'hari.required' => 'Hari wajib dipilih',
-            'jam.required' => 'Jam wajib diisi',
-            'alamat.required' => 'Alamat wajib diisi'
+    $jamBaru = Carbon::parse($request->jam);
 
-        ]);
+    $jadwalGuru = Jadwal::where('guru_id', $request->guru_id)
+        ->where('hari', $request->hari)
+        ->get();
 
-        // CEK JADWAL BENTROK
-        $cekJadwal = Jadwal::where('guru_id', $request->guru_id)->where('hari', $request->hari)->where('jam', $request->jam)->exists();
+        foreach ($jadwalGuru as $jadwalLama) {
 
-            if ($cekJadwal) {
+        $jamLama = Carbon::parse($jadwalLama->jam);
 
-            return redirect()->back()->withInput()->with('error','Jadwal tidak bisa dibuat, karena guru sudah memiliki jadwal pada hari dan jam tersebut, mohon mengubah hari atau jam yaa');
-            }
+        $selisihMenit = abs(
+            $jamBaru->diffInMinutes($jamLama)
+        );
 
-            $data = $request->only([
-                'guru_id',
-                'murid_id',
-                'mata_pelajaran',
-                'hari',
-                'jam',
-                'alamat'
-            ]);
+        if ($selisihMenit < 120) {
 
-            $data['status_notif'] = 0;
-            Jadwal::create($data);
-
-            return redirect()->route('jadwal.index')->with('success', 'Jadwal berhasil ditambahkan');
+            return redirect()
+                ->back()
+                ->withInput()
+                ->with(
+                    'error',
+                    'Jadwal tidak bisa dibuat, karena guru sudah memiliki jadwal yang terlalu berdekatan pada hari tersebut. Setiap jadwal membutuhkan 1 jam mengajar dan 1 jam perjalanan. Jadwal berikutnya harus berjarak minimal 2 jam.'
+                );
+        }
     }
+
+    //==================================================
+    // SIMPAN JADWAL
+    //==================================================
+
+    $data = $request->only([
+        'guru_id',
+        'murid_id',
+        'mata_pelajaran',
+        'hari',
+        'jam',
+        'alamat'
+    ]);
+
+    $data['status_notif'] = 0;
+
+    Jadwal::create($data);
+
+    return redirect()
+        ->route('jadwal.index')
+        ->with('success', 'Jadwal berhasil ditambahkan');
+}
 
     public function edit($id)
     {
@@ -85,16 +115,55 @@ class JadwalController extends Controller
     public function update(Request $request, $id)
     {
         $jadwal = Jadwal::findOrFail($id);
-        $request->validate([
-            'guru_id' => 'required',
-            'murid_id' => 'required',
-            'mata_pelajaran' => 'required',
-            'hari' => 'required',
-            'jam' => 'required',
-            'alamat' => 'required'
 
+    //----------------------------------
+    // VALIDASI
+    //----------------------------------
+
+    $request->validate([
+        'guru_id' => 'required',
+        'murid_id' => 'required',
+        'mata_pelajaran' => 'required',
+        'hari' => 'required',
+        'jam' => 'required',
+        'alamat' => 'required'
+    ], [
+        'guru_id.required' => 'Guru wajib dipilih',
+        'murid_id.required' => 'Murid wajib dipilih',
+        'mata_pelajaran.required' => 'Mata pelajaran wajib dipilih',
+        'hari.required' => 'Hari wajib dipilih',
+        'jam.required' => 'Jam wajib diisi',
+            'alamat.required' => 'Alamat wajib diisi'
         ]);
 
+    // JAM BARU
+        $jamBaru = Carbon::parse($request->jam);
+    
+        // CEK JADWAL GURU
+        $jadwalGuru = Jadwal::where('guru_id', $request->guru_id)
+            ->where('hari', $request->hari)
+
+            // Jangan cek jadwal yang sedang diedit
+            ->where('id', '!=', $jadwal->id)->get();
+
+        // CEK JARAK ANTAR JADWAL
+        foreach ($jadwalGuru as $jadwalLama) {
+
+            $jamLama = Carbon::parse($jadwalLama->jam);
+
+            $selisihMenit = abs(
+                $jamBaru->diffInMinutes($jamLama)
+            );
+
+        // MINIMAL JARAK 2 JAM
+            if ($selisihMenit < 120) {
+
+                return redirect()->back()->withInput()->with('error','Jadwal tidak bisa diubah, karena guru sudah memiliki jadwal yang terlalu berdekatan pada hari dan jam tersebut. Berikan jarak minimal 2 jam antar jadwal.'
+                    );
+            }
+        }
+
+        // UPDATE JADWAL
         $jadwal->update($request->only([
             'guru_id',
             'murid_id',
