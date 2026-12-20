@@ -44,6 +44,13 @@
                     <span>Data Murid</span>
                 </a>
             </li>
+            
+            <li class="nav-item">
+                <a class="nav-link" href="{{ route('guru.laporan.index') }}">
+                    <i class="fas fa-fw fa-file-alt"></i>
+                    <span>Laporan Mengajar</span>
+                </a>
+            </li>
 
             <hr class="sidebar-divider">
 

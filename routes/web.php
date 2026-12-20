@@ -11,6 +11,7 @@ use App\Http\Controllers\MuridController;
 use App\Http\Controllers\MataPelajaranController;
 use App\Http\Controllers\JadwalController;
 use App\Http\Controllers\LaporanMengajarController;
+use App\Http\Controllers\GuruLaporanController;
 
 /*
 |--------------------------------------------------------------------------
@@ -75,20 +76,41 @@ Route::get('/redirect', function () {
 |--------------------------------------------------------------------------
 */
 
+
+/*
+|--------------------------------------------------------------------------
+| GURU
+|--------------------------------------------------------------------------
+*/
+
 Route::prefix('guru')
     ->middleware(['auth', 'role:guru'])
     ->group(function () {
 
+        // Dashboard Guru
         Route::get('/dashboard', [DashboardController::class, 'guru'])
             ->name('guru.dashboard');
 
+        // Jadwal Mengajar
         Route::get('/jadwal', [DashboardController::class, 'jadwalGuru'])
             ->name('guru.jadwal');
 
+        // Data Murid
         Route::get('/murid', [DashboardController::class, 'muridGuru'])
             ->name('guru.murid');
 
+        // Laporan Mengajar (Fitur Baru V2)
+        Route::get('/laporan', [GuruLaporanController::class, 'index'])
+            ->name('guru.laporan.index');
+
+        Route::get('/laporan/{jadwalId}/create', [GuruLaporanController::class, 'create'])
+            ->name('guru.laporan.create');
+
+        Route::post('/laporan/{jadwalId}', [GuruLaporanController::class, 'store'])
+            ->name('guru.laporan.store');
+
     });
+
 
 
 /*
